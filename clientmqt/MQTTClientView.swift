@@ -9,6 +9,7 @@ import SwiftUI
 
 struct MQTTClientView: View {
     @ObservedObject var viewModel: MQTTClientViewModel
+    @State private var showDebugLogs = false
 
     var body: some View {
         ScrollView {
@@ -103,6 +104,25 @@ struct MQTTClientView: View {
                 }
 
                 MessageLogView(messages: viewModel.manager.messages)
+
+                Divider()
+
+                Toggle("Show Debug Logs", isOn: $showDebugLogs)
+                    .font(.headline)
+
+                if showDebugLogs {
+                    HStack {
+                        Text("Debug Logs")
+                            .font(.headline)
+                        Spacer()
+                        Button("Clear") {
+                            viewModel.clearDebugLogs()
+                        }
+                        .buttonStyle(.bordered)
+                    }
+
+                    DebugLogView(logs: viewModel.manager.debugLogs)
+                }
 
                 Text("Status updates reflect the broker's CONNACK response.")
                     .font(.footnote)
@@ -200,6 +220,30 @@ private struct MessageLogView: View {
             return .blue
         case .system:
             return .orange
+        }
+    }
+}
+
+private struct DebugLogView: View {
+    let logs: [MQTTClientManager.DebugLog]
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: 8) {
+            ForEach(logs) { log in
+                HStack(alignment: .top, spacing: 8) {
+                    Text(log.timestamp, style: .time)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(log.message)
+                        .font(.caption)
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.gray.opacity(0.08))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
         }
     }
 }

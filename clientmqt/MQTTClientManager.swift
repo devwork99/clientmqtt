@@ -24,6 +24,12 @@ final class MQTTClientManager: ObservableObject {
         let direction: Direction
     }
 
+    struct DebugLog: Identifiable {
+        let id = UUID()
+        let timestamp: Date
+        let message: String
+    }
+
     enum Status: Equatable {
         case disconnected
         case connecting
@@ -53,11 +59,13 @@ final class MQTTClientManager: ObservableObject {
 
     @Published private(set) var status: Status = .disconnected
     @Published private(set) var messages: [MQTTMessage] = []
+    @Published private(set) var debugLogs: [DebugLog] = []
 
     private let queue = DispatchQueue(label: "mqtt.connection.queue")
     private var connection: NWConnection?
     private var receiveBuffer = Data()
     private var nextPacketId: UInt16 = 1
+    private var connectionId: UUID?
 
     func connect(host: String, port: UInt16, clientId: String, keepAlive: UInt16 = 60) {
         guard !host.isEmpty, !clientId.isEmpty else {
@@ -72,12 +80,17 @@ final class MQTTClientManager: ObservableObject {
 
         disconnect()
         setStatus(.connecting)
+        appendDebugLog("Connecting to \(host):\(port) clientId=\(clientId)")
 
         let conn = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: .tcp)
+        let currentId = UUID()
+        connectionId = currentId
         connection = conn
 
         conn.stateUpdateHandler = { [weak self] state in
             guard let self else { return }
+            guard self.connectionId == currentId else { return }
+            self.appendDebugLog("Connection state: \(state)")
             switch state {
             case .ready:
                 self.sendConnectPacket(clientId: clientId, keepAlive: keepAlive)
@@ -98,8 +111,10 @@ final class MQTTClientManager: ObservableObject {
     }
 
     func disconnect() {
+        appendDebugLog("Disconnect requested")
         connection?.cancel()
         connection = nil
+        connectionId = nil
         receiveBuffer.removeAll()
         if case .error = status {
             return
@@ -120,6 +135,7 @@ final class MQTTClientManager: ObservableObject {
         let packet = buildSubscribePacket(topic: topic, packetId: packetId)
         sendPacket(packet, context: "SUBSCRIBE") { [weak self] in
             self?.appendOutgoingMessage(topic: topic, payload: "SUBSCRIBE", size: packet.count)
+            self?.appendDebugLog("Sent SUBSCRIBE (id: \(packetId)) topic=\(topic)")
         }
     }
 
@@ -135,6 +151,7 @@ final class MQTTClientManager: ObservableObject {
         let packet = buildPublishPacket(topic: topic, payload: message)
         sendPacket(packet, context: "PUBLISH") { [weak self] in
             self?.appendOutgoingMessage(topic: topic, payload: message, size: packet.count)
+            self?.appendDebugLog("Sent PUBLISH topic=\(topic) bytes=\(packet.count)")
         }
     }
 
@@ -144,25 +161,41 @@ final class MQTTClientManager: ObservableObject {
         }
     }
 
+    func clearDebugLogs() {
+        DispatchQueue.main.async {
+            self.debugLogs.removeAll()
+        }
+    }
+
     private func sendConnectPacket(clientId: String, keepAlive: UInt16) {
         let packet = buildConnectPacket(clientId: clientId, keepAlive: keepAlive)
         sendPacket(packet, context: "CONNECT", completion: nil)
     }
 
     private func sendPacket(_ data: Data, context: String, completion: (() -> Void)?) {
-        connection?.send(content: data, completion: .contentProcessed { [weak self] error in
+        guard let connection else {
+            appendDebugLog("\(context) aborted: connection is nil")
+            return
+        }
+        connection.send(content: data, completion: .contentProcessed { [weak self] error in
             if let error {
                 self?.setStatus(.error("\(context) failed: \(error.localizedDescription)"))
                 self?.disconnect()
                 return
             }
+            self?.appendDebugLog("\(context) sent (\(data.count) bytes)")
             completion?()
         })
     }
 
     private func receiveConnAck() {
-        connection?.receive(minimumIncompleteLength: 2, maximumLength: 1024) { [weak self] data, _, isComplete, error in
+        guard let connection else {
+            appendDebugLog("CONNACK receive aborted: connection is nil")
+            return
+        }
+        connection.receive(minimumIncompleteLength: 2, maximumLength: 1024) { [weak self] data, _, isComplete, error in
             guard let self else { return }
+            guard self.connection === connection else { return }
 
             if let error {
                 self.setStatus(.error(error.localizedDescription))
@@ -171,6 +204,7 @@ final class MQTTClientManager: ObservableObject {
             }
 
             if let data {
+                self.appendDebugLog("Received \(data.count) bytes during CONNACK")
                 self.receiveBuffer.append(data)
                 if let result = self.parseConnAck(from: self.receiveBuffer) {
                     switch result {
@@ -198,8 +232,13 @@ final class MQTTClientManager: ObservableObject {
     }
 
     private func receiveLoop() {
-        connection?.receive(minimumIncompleteLength: 2, maximumLength: 4096) { [weak self] data, _, isComplete, error in
+        guard let connection else {
+            appendDebugLog("Receive loop aborted: connection is nil")
+            return
+        }
+        connection.receive(minimumIncompleteLength: 2, maximumLength: 4096) { [weak self] data, _, isComplete, error in
             guard let self else { return }
+            guard self.connection === connection else { return }
 
             if let error {
                 self.setStatus(.error(error.localizedDescription))
@@ -208,6 +247,7 @@ final class MQTTClientManager: ObservableObject {
             }
 
             if let data, !data.isEmpty {
+                self.appendDebugLog("Received \(data.count) bytes")
                 self.receiveBuffer.append(data)
                 self.parsePackets()
             }
@@ -248,6 +288,7 @@ final class MQTTClientManager: ObservableObject {
         case 9:
             handleSubAckPacket(packet, startIndex: startIndex)
         default:
+            appendDebugLog("Unhandled packet type: \(packetType)")
             break
         }
     }
@@ -272,12 +313,14 @@ final class MQTTClientManager: ObservableObject {
         let payloadData = packet.subdata(in: payloadStart..<packet.count)
         let payload = String(decoding: payloadData, as: UTF8.self)
         appendIncomingMessage(topic: topic, payload: payload, size: payloadData.count)
+        appendDebugLog("Parsed PUBLISH topic=\(topic) qos=\(qos) bytes=\(payloadData.count)")
     }
 
     private func handleSubAckPacket(_ packet: Data, startIndex: Int) {
         guard packet.count >= startIndex + 2 else { return }
         let packetId = UInt16(packet[startIndex]) << 8 | UInt16(packet[startIndex + 1])
         appendSystemMessage(topic: "System", payload: "SUBACK received (id: \(packetId)).")
+        appendDebugLog("Parsed SUBACK id=\(packetId)")
     }
 
     private enum ConnAckResult {
@@ -448,6 +491,16 @@ final class MQTTClientManager: ObservableObject {
             self.messages.append(entry)
             if self.messages.count > 200 {
                 self.messages.removeFirst(self.messages.count - 200)
+            }
+        }
+    }
+
+    private func appendDebugLog(_ message: String) {
+        let entry = DebugLog(timestamp: Date(), message: message)
+        DispatchQueue.main.async {
+            self.debugLogs.append(entry)
+            if self.debugLogs.count > 300 {
+                self.debugLogs.removeFirst(self.debugLogs.count - 300)
             }
         }
     }

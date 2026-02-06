@@ -22,7 +22,7 @@ final class MQTTClientViewModel: ObservableObject {
     }
 
     func connect() {
-        let resolvedPort = UInt16(port) ?? 1883
+        let resolvedPort = UInt16(port) ?? 1884
         manager.connect(host: host, port: resolvedPort, clientId: clientId)
     }
 
@@ -40,5 +40,9 @@ final class MQTTClientViewModel: ObservableObject {
 
     func clearMessages() {
         manager.clearMessages()
+    }
+
+    func clearDebugLogs() {
+        manager.clearDebugLogs()
     }
 }
