@@ -20,7 +20,7 @@ struct SideMenuView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("ClientMQTT")
+            Text("Zumpba")
                 .font(.title2.weight(.semibold))
                 .padding(.top, 32)
 

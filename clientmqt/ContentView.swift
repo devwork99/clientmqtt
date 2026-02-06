@@ -8,9 +8,7 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var isMenuOpen = false
-    @State private var selectedItem: MenuItem = .dashboard
-    @StateObject private var mqttManager = MQTTClientManager()
+    @StateObject private var viewModel = AppViewModel()
 
     private let menuWidth: CGFloat = 260
 
@@ -18,54 +16,43 @@ struct ContentView: View {
         ZStack(alignment: .leading) {
             mainContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .offset(x: isMenuOpen ? menuWidth : 0)
-                .disabled(isMenuOpen)
+                .offset(x: viewModel.isMenuOpen ? menuWidth : 0)
+                .disabled(viewModel.isMenuOpen)
                 .overlay {
-                    if isMenuOpen {
+                    if viewModel.isMenuOpen {
                         Color.black.opacity(0.25)
                             .ignoresSafeArea()
-                            .onTapGesture { toggleMenu(false) }
+                            .onTapGesture { viewModel.toggleMenu(false) }
                     }
                 }
 
-            SideMenuView(selected: selectedItem, onSelect: handleMenuSelection)
+            SideMenuView(selected: viewModel.selectedItem, onSelect: viewModel.selectMenuItem)
                 .frame(width: menuWidth)
-                .offset(x: isMenuOpen ? 0 : -menuWidth)
+                .offset(x: viewModel.isMenuOpen ? 0 : -menuWidth)
         }
-        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: isMenuOpen)
+        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: viewModel.isMenuOpen)
     }
 
     private var mainContent: some View {
         NavigationStack {
             Group {
-                switch selectedItem {
+                switch viewModel.selectedItem {
                 case .dashboard:
-                    DashboardView(status: mqttManager.status)
+                    DashboardView(status: viewModel.mqttManager.status)
                 case .mqttClient:
-                    MQTTClientView(manager: mqttManager)
+                    MQTTClientView(viewModel: viewModel.mqttClientViewModel)
                 }
             }
-            .navigationTitle(selectedItem.rawValue)
+            .navigationTitle(viewModel.selectedItem.rawValue)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button {
-                        toggleMenu(!isMenuOpen)
+                        viewModel.toggleMenu(!viewModel.isMenuOpen)
                     } label: {
                         Image(systemName: "line.3.horizontal")
                     }
                 }
             }
-        }
-    }
-
-    private func handleMenuSelection(_ item: MenuItem) {
-        selectedItem = item
-        toggleMenu(false)
-    }
-
-    private func toggleMenu(_ isOpen: Bool) {
-        withAnimation {
-            isMenuOpen = isOpen
         }
     }
 }

@@ -8,14 +8,7 @@
 import SwiftUI
 
 struct MQTTClientView: View {
-    @ObservedObject var manager: MQTTClientManager
-
-    @State private var host = "172.20.0.203"
-    @State private var port = "1884"
-    @State private var clientId = "clientmqt-ios"
-    @State private var subscribeTopic = "moto/battery"
-    @State private var publishTopic = "test/clientmqt"
-    @State private var publishMessage = "Hello MQTT"
+    @ObservedObject var viewModel: MQTTClientViewModel
 
     var body: some View {
         ScrollView {
@@ -26,20 +19,20 @@ struct MQTTClientView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Host")
                         .font(.subheadline.weight(.medium))
-                    TextField("e.g. broker.hivemq.com", text: $host)
+                    TextField("e.g. broker.hivemq.com", text: $viewModel.host)
                         .textFieldStyle(.roundedBorder)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
 
                     Text("Port")
                         .font(.subheadline.weight(.medium))
-                    TextField("1883", text: $port)
+                    TextField("1883", text: $viewModel.port)
                         .textFieldStyle(.roundedBorder)
                         .keyboardType(.numberPad)
 
                     Text("Client ID")
                         .font(.subheadline.weight(.medium))
-                    TextField("client id", text: $clientId)
+                    TextField("client id", text: $viewModel.clientId)
                         .textFieldStyle(.roundedBorder)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
@@ -47,56 +40,55 @@ struct MQTTClientView: View {
 
                 HStack(spacing: 12) {
                     Button("Connect") {
-                        let resolvedPort = UInt16(port) ?? 1883
-                        manager.connect(host: host, port: resolvedPort, clientId: clientId)
+                        viewModel.connect()
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(manager.status == .connecting)
+                    .disabled(viewModel.manager.status == .connecting)
 
                     Button("Disconnect") {
-                        manager.disconnect()
+                        viewModel.disconnect()
                     }
                     .buttonStyle(.bordered)
-                    .disabled(!manager.status.isConnected && manager.status != .connecting)
+                    .disabled(!viewModel.manager.status.isConnected && viewModel.manager.status != .connecting)
                 }
 
-                StatusCard(status: manager.status)
+                StatusCard(status: viewModel.manager.status)
 
                 Divider()
 
                 Text("Subscribe")
                     .font(.headline)
 
-                TextField("Topic", text: $subscribeTopic)
+                TextField("Topic", text: $viewModel.subscribeTopic)
                     .textFieldStyle(.roundedBorder)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
 
                 Button("Subscribe") {
-                    manager.subscribe(to: subscribeTopic)
+                    viewModel.subscribe()
                 }
                 .buttonStyle(.bordered)
-                .disabled(!manager.status.isConnected)
+                .disabled(!viewModel.manager.status.isConnected)
 
                 Divider()
 
                 Text("Publish")
                     .font(.headline)
 
-                TextField("Topic", text: $publishTopic)
+                TextField("Topic", text: $viewModel.publishTopic)
                     .textFieldStyle(.roundedBorder)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
 
-                TextField("Message", text: $publishMessage, axis: .vertical)
+                TextField("Message", text: $viewModel.publishMessage, axis: .vertical)
                     .textFieldStyle(.roundedBorder)
                     .lineLimit(3, reservesSpace: true)
 
                 Button("Publish") {
-                    manager.publish(to: publishTopic, message: publishMessage)
+                    viewModel.publish()
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(!manager.status.isConnected)
+                .disabled(!viewModel.manager.status.isConnected)
 
                 Divider()
 
@@ -105,12 +97,12 @@ struct MQTTClientView: View {
                         .font(.headline)
                     Spacer()
                     Button("Clear") {
-                        manager.clearMessages()
+                        viewModel.clearMessages()
                     }
                     .buttonStyle(.bordered)
                 }
 
-                MessageLogView(messages: manager.messages)
+                MessageLogView(messages: viewModel.manager.messages)
 
                 Text("Status updates reflect the broker's CONNACK response.")
                     .font(.footnote)
@@ -153,7 +145,7 @@ private struct StatusCard: View {
 }
 
 #Preview {
-    MQTTClientView(manager: MQTTClientManager())
+    MQTTClientView(viewModel: MQTTClientViewModel(manager: MQTTClientManager()))
 }
 
 private struct MessageLogView: View {
