@@ -16,19 +16,18 @@ struct DashboardView: View {
     var body: some View {
         ZStack {
             background
-
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 20) {
-                    header
-                    vehicleInfo
-                    batteryRing
-                    controls
-                    statsCard
-                }
-                .padding(.horizontal, 22)
-                .padding(.top, 16)
-                .padding(.bottom, 24)
+            
+            VStack(alignment: .leading, spacing: 20) {
+                header
+                vehicleInfo
+                batteryRing
+                controls
+                statsCard
             }
+            .padding(.horizontal, 22)
+            .padding(.top, 16)
+            .padding(.bottom, 24)
+            
         }
         .ignoresSafeArea()
         .toolbarBackground(.hidden, for: .navigationBar)
@@ -72,6 +71,12 @@ struct DashboardView: View {
                 Text("\(viewModel.batteryPercentage)%")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.black)
+                Circle()
+                    .fill(Color.black.opacity(0.7))
+                    .frame(width: 6, height: 6)
+                    .scaleEffect(viewModel.updatePulse ? 1.6 : 1.0)
+                    .opacity(viewModel.updatePulse ? 0.2 : 0.9)
+                    .animation(.easeOut(duration: 0.2), value: viewModel.updatePulse)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
@@ -131,12 +136,12 @@ struct DashboardView: View {
         HStack(spacing: 16) {
             
             Button {
-                
+                viewModel.toggleConnection()
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "power")
                         .font(.headline.weight(.semibold))
-                    Text("Power")
+                    Text(viewModel.status.isConnected ? "Power Off" : "Power")
                         .font(.headline.weight(.semibold))
                 }
                 .foregroundStyle(.black)
@@ -163,7 +168,7 @@ struct DashboardView: View {
     private var statsCard: some View {
         HStack (spacing:5){
             statItem(icon: "battery.100", title: "\(viewModel.batteryPercentage)", unit: "%")
-            statItem(icon: "bolt.fill", title: "3,72", unit: "kW / 100")
+            statItem(icon: "bolt.fill", title: "3,72", unit: "kW/100")
             statItem(icon: "bicycle", title: "0", unit: "km")
             statusItem
         }
@@ -177,19 +182,20 @@ struct DashboardView: View {
         VStack(spacing: 8) {
             
             Image(systemName: icon)
-                //.resizable()
-                //.frame(width: 20, height: 20)
                 .foregroundStyle(accent_color)
             
-            HStack(spacing:0){
+            HStack(spacing:4){
                 
                 Text(title)
                     .font(.headline.weight(.semibold))
                     .foregroundStyle(.white)
                 
-                Text(unit)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.white)
+                VStack{
+                    Text(unit)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.white)
+                }
+                
             }
             
         }
@@ -234,5 +240,5 @@ struct DashboardView: View {
 }
 
 #Preview {
-    DashboardView(viewModel: DashboardViewModel(manager: MQTTClientManager(), batteryTopic: "moto/battery"))
+    DashboardView(viewModel: DashboardViewModel(manager: MQTTClientManager(), settings: MQTTClientViewModel(manager: MQTTClientManager()), loggingSettings: SettingsViewModel(), batteryTopic: "moto/battery"))
 }

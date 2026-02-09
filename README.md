@@ -18,7 +18,7 @@ For Navigation using the coordinator pattern, to navigate FEATURE based.
 ## MVVM
 
 MVVM design patterns using Observable and Published patterns
-
+Combine with SwiftUI
 
 
 ## GIT (current branch "dev") 

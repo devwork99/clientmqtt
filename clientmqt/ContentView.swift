@@ -31,6 +31,7 @@ struct ContentView: View {
                 .offset(x: viewModel.isMenuOpen ? 0 : -menuWidth)
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: viewModel.isMenuOpen)
+        .task { viewModel.connectOnLaunch() }
     }
 
     private var mainContent: some View {
@@ -63,12 +64,14 @@ struct ContentView: View {
                 }
                 .tag(RootTab.profile)
 
-            placeholderTab(title: "Settings")
-                .tabItem {
-                    Image(systemName: "slider.horizontal.3")
-                    Text("Settings")
-                }
-                .tag(RootTab.settings)
+            NavigationStack {
+                SettingsView(viewModel: viewModel.settingsViewModel)
+            }
+            .tabItem {
+                Image(systemName: "slider.horizontal.3")
+                Text("Settings")
+            }
+            .tag(RootTab.settings)
         }
         .tint(accent_color)
         .background(Color(red: 29/255, green: 31/255, blue: 29/255))
