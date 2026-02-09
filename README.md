@@ -3,10 +3,7 @@
 
 ## DEMO (Screen Shots, video)
 
-### ![alt text](https://github.com/devwork99/visma.challenge/blob/dev/visma.challenge/Demo/demo_screens.PNG)
-
-
-
+### ![alt text](https://github.com/devwork99/clientmqtt/blob/dev/Demo/Dashboard.png)
 
 ## Overview
 
