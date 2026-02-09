@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		E12D4E822F3A0FC100AA3D9F /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = E12D4E812F3A0FC100AA3D9F /* README.md */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		E19E341A2F34D1F300AE29D4 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -24,6 +28,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		E12D4E812F3A0FC100AA3D9F /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		E12D4E832F3A15A300AA3D9F /* Dashboard.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Dashboard.png; sourceTree = "<group>"; };
 		E19E340B2F34D1F100AE29D4 /* clientmqt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = clientmqt.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E19E34192F34D1F300AE29D4 /* clientmqtTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = clientmqtTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E19E34232F34D1F300AE29D4 /* clientmqtUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = clientmqtUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -72,13 +78,23 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		E12D4E802F3A0F7200AA3D9F /* Demo */ = {
+			isa = PBXGroup;
+			children = (
+				E12D4E832F3A15A300AA3D9F /* Dashboard.png */,
+			);
+			path = Demo;
+			sourceTree = "<group>";
+		};
 		E19E34022F34D1F100AE29D4 = {
 			isa = PBXGroup;
 			children = (
+				E12D4E812F3A0FC100AA3D9F /* README.md */,
 				E19E340D2F34D1F100AE29D4 /* clientmqt */,
 				E19E341C2F34D1F300AE29D4 /* clientmqtTests */,
 				E19E34262F34D1F300AE29D4 /* clientmqtUITests */,
 				E19E340C2F34D1F100AE29D4 /* Products */,
+				E12D4E802F3A0F7200AA3D9F /* Demo */,
 			);
 			sourceTree = "<group>";
 		};
@@ -212,6 +228,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E12D4E822F3A0FC100AA3D9F /* README.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
