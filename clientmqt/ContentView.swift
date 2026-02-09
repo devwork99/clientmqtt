@@ -34,24 +34,84 @@ struct ContentView: View {
     }
 
     private var mainContent: some View {
+        TabView(selection: $viewModel.selectedTab) {
+            homeTab
+                .tabItem {
+                    Image(systemName: "house")
+                    Text("Home")
+                }
+                .tag(RootTab.home)
+
+            placeholderTab(title: "Map")
+                .tabItem {
+                    Image(systemName: "map")
+                    Text("Map")
+                }
+                .tag(RootTab.map)
+
+            placeholderTab(title: "Stats")
+                .tabItem {
+                    Image(systemName: "chart.bar")
+                    Text("Stats")
+                }
+                .tag(RootTab.stats)
+
+            placeholderTab(title: "Profile")
+                .tabItem {
+                    Image(systemName: "person.2")
+                    Text("Profile")
+                }
+                .tag(RootTab.profile)
+
+            placeholderTab(title: "Settings")
+                .tabItem {
+                    Image(systemName: "slider.horizontal.3")
+                    Text("Settings")
+                }
+                .tag(RootTab.settings)
+        }
+        .tint(accent_color)
+        .background(Color(red: 29/255, green: 31/255, blue: 29/255))
+    }
+
+    private var homeTab: some View {
         NavigationStack {
             Group {
                 switch viewModel.selectedItem {
                 case .dashboard:
-                    DashboardView(status: viewModel.mqttManager.status)
+                    DashboardView(viewModel: viewModel.dashboardViewModel)
                 case .mqttClient:
                     MQTTClientView(viewModel: viewModel.mqttClientViewModel)
                 }
             }
-            .navigationTitle(viewModel.selectedItem.rawValue)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    NavigationLink {
+                        NotificationsView(viewModel: viewModel.notificationsViewModel)
+                    } label: {
+                        Image(systemName: "bell")
+                    }
+
                     Button {
                         viewModel.toggleMenu(!viewModel.isMenuOpen)
                     } label: {
                         Image(systemName: "line.3.horizontal")
                     }
                 }
+            }
+        }
+    }
+
+    private func placeholderTab(title: String) -> some View {
+        NavigationStack {
+            ZStack {
+                Color.black.opacity(0.95)
+                    .ignoresSafeArea()
+                Text("\(title)\nComing soon")
+                    .font(.title3.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.white.opacity(0.7))
             }
         }
     }
